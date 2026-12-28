@@ -39,6 +39,8 @@ Membangun aplikasi tasklist pribadi yang cepat, privat, dan dapat digunakan sepe
 | **F-05** | Auto-Lock & Manual Lock | Aplikasi otomatis terkunci jika: (1) tab tidak aktif melewati batas waktu (default 5 menit), atau (2) tidak ada interaksi (*idle*). Tersedia tombol **Lock Now** manual di header. |
 | **F-06** | PWA / Chrome App | Menyediakan `manifest.ts` (`display: standalone`), ikon 192x192 & 512x512, serta Service Worker agar bisa di-install dan berjalan penuh saat offline. |
 | **F-07** | Pencarian Task | Pengguna dapat mencari tugas berdasarkan judul dan deskripsi, tanpa membedakan huruf besar/kecil. Jika ada beberapa kata, semuanya harus cocok (urutan bebas). Pencarian bekerja bersama filter F-02, dan kata pencarian dikosongkan saat aplikasi terkunci. |
+| **F-08** | Catatan Waktu | Setiap tugas menampilkan tanggal dan jam dibuat serta selesai, dicatat otomatis. Membatalkan status selesai mengosongkan waktu selesai; mengedit judul atau deskripsi tidak mengubahnya. |
+| **F-09** | Tab Resume | Pengguna dapat memilih hari, bulan, atau tahun untuk melihat jumlah tugas dibuat dan selesai, serta daftar tugas selesai per tanggal. Periode masa depan tidak bisa dipilih, dan tugas yang dihapus tidak dihitung. |
 
 ### 3.2 Di Luar Ruang Lingkup v1.0 (Out of Scope / Roadmap v2.0)
 
@@ -85,6 +87,7 @@ interface Task {
   description?: string;     // Opsional
   isCompleted: boolean;     // Default: false
   createdAt: number;        // Unix timestamp (ms)
+  completedAt: number | null; // Waktu selesai (null jika belum selesai)
   updatedAt: number;        // Unix timestamp (ms) - dasar conflict resolution
   deletedAt: number | null; // Soft delete timestamp (null jika aktif)
   syncStatus: 'pending' | 'synced';
@@ -97,3 +100,50 @@ interface Task {
 - [ ] Mematikan Wi-Fi/internet tidak mengganggu proses buka aplikasi, tambah tugas, edit tugas, maupun unlock layar.
 - [ ] Pengujian manual *idle lock* dan *visibilitychange lock* berhasil mengunci layar sesuai durasi yang ditentukan.
 - [ ] `npm run build` dan `npm run lint` berjalan sukses tanpa error di pipeline Vercel.
+
+## 8. Catatan Implementasi v1.0
+
+Terakhir diperbarui: 29 Desember 2026. URL produksi: <https://task-kill-for-me.vercel.app/>
+
+### 8.1 Status
+
+F-01 sampai F-07 sudah dibuat dan online, termasuk redesain tampilan. F-08 dan F-09 sudah dibuat dan lolos uji di build lokal. Kriteria di bagian 7 baru dicentang setelah diuji manual di URL produksi.
+
+### 8.2 Keputusan
+
+| Topik | Keputusan | Alasan |
+| --- | --- | --- |
+| Password | Hanya hash SHA-256 yang disimpan, di `NEXT_PUBLIC_APP_LOCK_PASSWORD_HASH` | Password harus bisa diperiksa di browser saat offline, sehingga awalan `NEXT_PUBLIC_` wajib ada |
+| Service worker | Memakai `@serwist/turbopack`, bukan `@serwist/next` | Next.js 16 mem-build dengan Turbopack |
+| Navigation preload | Dimatikan | Membuat Firefox gagal membuka aplikasi saat offline |
+| Status kunci | Berlaku per tab | Lock Now di satu tab tidak mengunci tab lain |
+| Nama database | Tetap `tasklist` meski nama aplikasi berubah | Menggantinya membuat tugas yang sudah tersimpan tidak muncul |
+| Waktu selesai tugas lama | Diisi dari perubahan terakhir tugas (`updatedAt`) saat database naik ke versi 2 | Sebelum F-08 waktu selesai tidak pernah dicatat, jadi ini hanya perkiraan |
+| Periode Resume | Dihitung menurut zona waktu perangkat | Hari dimulai tengah malam waktu setempat |
+| Tampilan | Hijau tua dengan garis coret oranye kemerahan; mode gelap mengikuti perangkat | Mengikuti nama aplikasi: tugas selesai dicoret |
+
+### 8.3 Batasan yang Diketahui
+
+- Layar kunci mencegah orang mengintip, tetapi tidak mengenkripsi data. Isi IndexedDB tetap bisa dibaca lewat DevTools, dan hash password terlihat di kode situs. Gunakan password panjang yang tidak dipakai di tempat lain.
+- Tugas hanya ada di browser tempat tugas dibuat. Menghapus data situs menghapus semua tugas, dan belum ada fitur cadangan atau ekspor.
+- Teks yang belum disimpan hilang saat aplikasi terkunci. Form edit juga tertutup jika tugasnya tidak lagi cocok dengan filter atau pencarian.
+- Setelah deploy baru, kunjungan pertama masih menampilkan versi lama sampai halaman dimuat ulang. Ini juga berlaku saat mengganti password, yang membutuhkan Redeploy di Vercel.
+
+### 8.4 Hasil Uji
+
+| Uji | Lingkungan | Hasil |
+| --- | --- | --- |
+| Tambah, edit, hapus, selesai, filter, pencarian | Build lokal, Chrome & Firefox | Lolos |
+| Buka aplikasi, unlock, dan tambah tugas saat offline | Build lokal, Chrome & Firefox (sebelum redesain) | Lolos |
+| Buka aplikasi dan unlock saat offline | Build lokal, Chrome & Firefox (setelah redesain) | Lolos |
+| Auto-lock 5 menit | Build lokal, jam dipercepat 100 kali | Lolos |
+| Catatan waktu, Resume per hari/bulan/tahun, dan data dari versi lama | Build lokal, Chrome & Firefox | Lolos |
+| Syarat install Chrome | Produksi, sebelum redesain | Terpenuhi |
+| Lighthouse Performance, layar kunci | Produksi sebelum redesain; build lokal setelah redesain | 100 (mobile & desktop) |
+
+### 8.5 Belum Diuji
+
+- [ ] Unlock dengan password asli di URL produksi.
+- [ ] Install di Chrome Desktop dan Android.
+- [ ] Offline di URL produksi, termasuk tambah dan edit tugas.
+- [ ] Auto-lock dengan menunggu 5 menit sungguhan.

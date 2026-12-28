@@ -4,14 +4,13 @@ import { useState } from "react";
 import { SearchIcon } from "@/components/ui/icons";
 import { Input } from "@/components/ui/Input";
 import { taskRepository } from "@/core/repositories";
-import { useTasks } from "@/hooks/useTasks";
+import type { Task } from "@/types/task";
 import { TaskFilterBar } from "./TaskFilterBar";
 import { TaskForm } from "./TaskForm";
 import { TaskList } from "./TaskList";
 import { TaskSummary } from "./TaskSummary";
 
-export function TaskBoard() {
-  const tasks = useTasks();
+export function TaskBoard({ tasks }: { tasks: Task[] | undefined }) {
   // State lokal, bukan di store: ikut hilang saat aplikasi terkunci.
   const [search, setSearch] = useState("");
 

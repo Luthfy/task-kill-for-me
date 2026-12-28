@@ -17,6 +17,7 @@ export const taskSchema = syncMetadataSchema.extend({
   description: z.string().optional(),
   isCompleted: z.boolean(),
   createdAt: z.number().int(),
+  completedAt: z.number().int().nullable(), // null jika belum selesai
 });
 
 export const createTaskSchema = z.object({

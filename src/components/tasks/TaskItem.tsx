@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { EditIcon, TrashIcon } from "@/components/ui/icons";
+import { formatDateTime } from "@/core/period";
 import { taskRepository } from "@/core/repositories";
 import type { Task } from "@/types/task";
 import { TaskForm } from "./TaskForm";
@@ -46,6 +47,7 @@ export function TaskItem({ task }: { task: Task }) {
         <label className="flex min-w-0 flex-1 cursor-pointer gap-3 py-2.5">
           <input
             type="checkbox"
+            aria-label={task.title}
             className="size-6 shrink-0 cursor-pointer accent-action"
             checked={task.isCompleted}
             onChange={(event) => {
@@ -65,6 +67,12 @@ export function TaskItem({ task }: { task: Task }) {
                 {task.description}
               </span>
             )}
+            <span className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted">
+              <Timestamp label="Dibuat" value={task.createdAt} />
+              {task.completedAt !== null && (
+                <Timestamp label="Selesai" value={task.completedAt} />
+              )}
+            </span>
           </span>
         </label>
         {mode === "view" && (
@@ -106,5 +114,16 @@ export function TaskItem({ task }: { task: Task }) {
         {error}
       </p>
     </li>
+  );
+}
+
+function Timestamp({ label, value }: { label: string; value: number }) {
+  return (
+    <span className="whitespace-nowrap">
+      {label}{" "}
+      <time dateTime={new Date(value).toISOString()}>
+        {formatDateTime(value)}
+      </time>
+    </span>
   );
 }
