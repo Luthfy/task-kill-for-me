@@ -4,10 +4,10 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  applicationName: "Tasklist",
-  title: "Tasklist",
+  applicationName: "Task Kill For Me",
+  title: "Task Kill For Me",
   description: "Tasklist pribadi yang berjalan offline dan tanpa login.",
-  appleWebApp: { capable: true, title: "Tasklist" },
+  appleWebApp: { capable: true, title: "Task Kill For Me" },
 };
 
 export const viewport: Viewport = {

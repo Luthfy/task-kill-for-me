@@ -8,7 +8,7 @@ export function AppHeader() {
   return (
     <header className="border-b border-neutral-200 dark:border-neutral-800">
       <div className="mx-auto flex w-full max-w-xl items-center justify-between px-6 py-3">
-        <h1 className="text-lg font-semibold">Tasklist</h1>
+        <h1 className="text-lg font-semibold">Task Kill For Me</h1>
         <Button variant="secondary" onClick={lock}>
           Lock Now
         </Button>

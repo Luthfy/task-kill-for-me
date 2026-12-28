@@ -1,4 +1,4 @@
-# Project: Local-First Tasklist PWA
+# Project: Task Kill For Me (Local-First Tasklist PWA)
 
 Aplikasi tasklist pribadi tanpa login yang berjalan sepenuhnya di sisi klien (*local-first*), dapat di-install sebagai Chrome App (PWA), dan di-host di Vercel. Dilengkapi fitur penguncian otomatis (*auto-lock*) menggunakan static password awal saat aplikasi tidak diakses. Arsitektur dirancang modular agar siap ditambahkan fitur *auto-sync* ke cloud/backend di masa depan.
 

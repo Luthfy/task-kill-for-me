@@ -1,6 +1,6 @@
 # Product Requirements Document (PRD)
 
-- **Nama Proyek:** Local-First Tasklist PWA (Working Title)
+- **Nama Proyek:** Task Kill For Me
 - **Status:** Draft v1.0
 - **Platform:** Web App (PWA / Installable Chrome App)
 - **Hosting:** Vercel
@@ -53,7 +53,7 @@ Membangun aplikasi tasklist pribadi yang cepat, privat, dan dapat digunakan sepe
 
 1. Sistem memeriksa status `isLocked` (default: `true`).
 2. Layar menampilkan Lock Screen (komponen daftar task tidak di-render di DOM demi privasi).
-3. Pengguna memasukkan password → Hash dicocokkan → Jika valid, buka layar utama Tasklist.
+3. Pengguna memasukkan password → Hash dicocokkan → Jika valid, buka layar utama Task Kill For Me.
 
 ### 4.2 Aktivitas Normal
 

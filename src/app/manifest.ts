@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
 
   return {
     id: "/",
-    name: "Tasklist",
-    short_name: "Tasklist",
+    name: "Task Kill For Me",
+    short_name: "Task Kill",
     description: "Tasklist pribadi yang berjalan offline dan tanpa login.",
     lang: "id",
     start_url: "/",

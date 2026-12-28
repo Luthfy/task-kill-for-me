@@ -33,7 +33,7 @@ export function LockScreen() {
 
   return (
     <main className="mx-auto flex w-full max-w-xs flex-1 flex-col justify-center gap-6 p-6">
-      <h1 className="text-2xl font-semibold">Tasklist terkunci</h1>
+      <h1 className="text-2xl font-semibold">Task Kill For Me terkunci</h1>
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         <label htmlFor="password" className="text-sm font-medium">
           Password
