@@ -1,0 +1,24 @@
+import type { MetadataRoute } from "next";
+
+export default function manifest(): MetadataRoute.Manifest {
+  const icons = [
+    { src: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" },
+    { src: "/icons/icon-512x512.png", sizes: "512x512", type: "image/png" },
+  ];
+
+  return {
+    id: "/",
+    name: "Tasklist",
+    short_name: "Tasklist",
+    description: "Tasklist pribadi yang berjalan offline dan tanpa login.",
+    lang: "id",
+    start_url: "/",
+    display: "standalone",
+    background_color: "#ffffff",
+    theme_color: "#0f766e",
+    icons: [
+      ...icons,
+      ...icons.map((icon) => ({ ...icon, purpose: "maskable" as const })),
+    ],
+  };
+}
