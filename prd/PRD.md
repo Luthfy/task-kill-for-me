@@ -41,6 +41,8 @@ Membangun aplikasi tasklist pribadi yang cepat, privat, dan dapat digunakan sepe
 | **F-07** | Pencarian Task | Pengguna dapat mencari tugas berdasarkan judul dan deskripsi, tanpa membedakan huruf besar/kecil. Jika ada beberapa kata, semuanya harus cocok (urutan bebas). Pencarian bekerja bersama filter F-02, dan kata pencarian dikosongkan saat aplikasi terkunci. |
 | **F-08** | Catatan Waktu | Setiap tugas menampilkan tanggal dan jam dibuat serta selesai, dicatat otomatis. Membatalkan status selesai mengosongkan waktu selesai; mengedit judul atau deskripsi tidak mengubahnya. |
 | **F-09** | Tab Resume | Pengguna dapat memilih hari, bulan, atau tahun untuk melihat jumlah tugas dibuat dan selesai, serta daftar tugas selesai per tanggal. Periode masa depan tidak bisa dipilih, dan tugas yang dihapus tidak dihitung. |
+| **F-10** | Grup Task | Pengguna dapat membuat, mengganti nama, dan menghapus grup, serta memilih satu grup (opsional) saat menambah atau mengedit tugas. Daftar tugas ditampilkan per grup, dengan "Tanpa grup" paling bawah. Nama grup tidak boleh ganda. Menghapus grup tidak menghapus tugasnya. |
+| **F-11** | Enkripsi Data Lokal | Isi tugas dan grup dienkripsi dengan AES-256-GCM sebelum ditulis ke IndexedDB. Kuncinya dilindungi password (PBKDF2) dan hanya ada di memori selama aplikasi terbuka. Tugas dari versi lama dienkripsi otomatis saat unlock pertama. |
 
 ### 3.2 Di Luar Ruang Lingkup v1.0 (Out of Scope / Roadmap v2.0)
 
@@ -78,13 +80,14 @@ Jika tab disembunyikan (`visibilitychange`) > 5 menit atau tidak ada aktivitas >
 
 ## 6. Spesifikasi Data (Sync-Ready Schema)
 
-Setiap record `Task` di dalam IndexedDB wajib memiliki struktur berikut untuk mendukung fitur *auto-sync* di masa depan:
+Setiap `Task` wajib memiliki struktur berikut untuk mendukung fitur *auto-sync* di masa depan:
 
 ```typescript
 interface Task {
   id: string;               // UUID v4 (crypto.randomUUID())
   title: string;            // Wajib, minimal 1 karakter
   description?: string;     // Opsional
+  groupId: string | null;   // null jika tanpa grup
   isCompleted: boolean;     // Default: false
   createdAt: number;        // Unix timestamp (ms)
   completedAt: number | null; // Waktu selesai (null jika belum selesai)
@@ -92,7 +95,18 @@ interface Task {
   deletedAt: number | null; // Soft delete timestamp (null jika aktif)
   syncStatus: 'pending' | 'synced';
 }
+
+interface TaskGroup {
+  id: string;
+  name: string;             // Wajib, minimal 1 karakter
+  createdAt: number;
+  updatedAt: number;
+  deletedAt: number | null;
+  syncStatus: 'pending' | 'synced';
+}
 ```
+
+Di IndexedDB, hanya `id`, `updatedAt`, `deletedAt`, dan `syncStatus` yang terbaca. Field lain disimpan terenkripsi di `payload` (`iv` dan `ciphertext`). Tabel `vault` menyimpan kunci data yang sudah dienkripsi dengan password, beserta salt dan jumlah iterasi PBKDF2.
 
 ## 7. Metrik Keberhasilan (Success Criteria)
 
@@ -107,7 +121,7 @@ Terakhir diperbarui: 29 Desember 2026. URL produksi: <https://task-kill-for-me.v
 
 ### 8.1 Status
 
-F-01 sampai F-07 sudah dibuat dan online, termasuk redesain tampilan. F-08 dan F-09 sudah dibuat dan lolos uji di build lokal. Kriteria di bagian 7 baru dicentang setelah diuji manual di URL produksi.
+F-01 sampai F-07 sudah dibuat dan online, termasuk redesain tampilan. F-08 sampai F-11 sudah dibuat dan lolos uji di build lokal. Kriteria di bagian 7 baru dicentang setelah diuji manual di URL produksi.
 
 ### 8.2 Keputusan
 
@@ -121,10 +135,15 @@ F-01 sampai F-07 sudah dibuat dan online, termasuk redesain tampilan. F-08 dan F
 | Waktu selesai tugas lama | Diisi dari perubahan terakhir tugas (`updatedAt`) saat database naik ke versi 2 | Sebelum F-08 waktu selesai tidak pernah dicatat, jadi ini hanya perkiraan |
 | Periode Resume | Dihitung menurut zona waktu perangkat | Hari dimulai tengah malam waktu setempat |
 | Tampilan | Hijau tua dengan garis coret oranye kemerahan; mode gelap mengikuti perangkat | Mengikuti nama aplikasi: tugas selesai dicoret |
+| Kunci enkripsi | Data memakai kunci acak, dan kunci itu dienkripsi dengan password | Ganti password tidak perlu mengenkripsi ulang semua data |
+| Ganti password | Setelah password di Vercel diganti, aplikasi meminta password lama satu kali di setiap browser yang menyimpan tugas | Data lama hanya bisa dibuka dengan password lama |
+| Hapus grup | `groupId` pada tugas tidak diubah; grup yang sudah dihapus dianggap tanpa grup | Tetap benar jika nanti perangkat lain menambah tugas ke grup yang sudah dihapus |
 
 ### 8.3 Batasan yang Diketahui
 
-- Layar kunci mencegah orang mengintip, tetapi tidak mengenkripsi data. Isi IndexedDB tetap bisa dibaca lewat DevTools, dan hash password terlihat di kode situs. Gunakan password panjang yang tidak dipakai di tempat lain.
+- Kekuatan enkripsi bergantung pada password. Hash SHA-256 password terlihat di kode situs dan bisa ditebak secara offline dengan cepat, jadi gunakan password panjang dan acak yang tidak dipakai di tempat lain.
+- Password yang lupa tidak bisa dipulihkan, dan tugas yang terenkripsi dengannya ikut hilang.
+- Jumlah record, waktu perubahan terakhir, dan waktu penghapusan tetap terbaca di IndexedDB. Sisa data versi lama yang belum terenkripsi bisa bertahan di disk sampai browser membersihkannya.
 - Tugas hanya ada di browser tempat tugas dibuat. Menghapus data situs menghapus semua tugas, dan belum ada fitur cadangan atau ekspor.
 - Teks yang belum disimpan hilang saat aplikasi terkunci. Form edit juga tertutup jika tugasnya tidak lagi cocok dengan filter atau pencarian.
 - Setelah deploy baru, kunjungan pertama masih menampilkan versi lama sampai halaman dimuat ulang. Ini juga berlaku saat mengganti password, yang membutuhkan Redeploy di Vercel.
@@ -138,6 +157,7 @@ F-01 sampai F-07 sudah dibuat dan online, termasuk redesain tampilan. F-08 dan F
 | Buka aplikasi dan unlock saat offline | Build lokal, Chrome & Firefox (setelah redesain) | Lolos |
 | Auto-lock 5 menit | Build lokal, jam dipercepat 100 kali | Lolos |
 | Catatan waktu, Resume per hari/bulan/tahun, dan data dari versi lama | Build lokal, Chrome & Firefox | Lolos |
+| Grup tugas, enkripsi, migrasi tugas lama, dan ganti password | Build lokal, browser bawaan Claude (Chromium) | Lolos |
 | Syarat install Chrome | Produksi, sebelum redesain | Terpenuhi |
 | Lighthouse Performance, layar kunci | Produksi sebelum redesain; build lokal setelah redesain | 100 (mobile & desktop) |
 

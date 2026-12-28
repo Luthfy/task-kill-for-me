@@ -3,15 +3,19 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
+import type { TaskGroup } from "@/types/taskGroup";
 
 interface TaskFormValues {
   title: string;
   description: string;
+  groupId: string | null;
 }
 
 interface TaskFormProps {
   titleLabel: string;
+  groups: TaskGroup[];
   initialValues?: TaskFormValues;
   submitLabel: string;
   onSubmit: (values: TaskFormValues) => Promise<void>;
@@ -19,10 +23,11 @@ interface TaskFormProps {
   onCancel?: () => void;
 }
 
-const EMPTY: TaskFormValues = { title: "", description: "" };
+const EMPTY: TaskFormValues = { title: "", description: "", groupId: null };
 
 export function TaskForm({
   titleLabel,
+  groups,
   initialValues = EMPTY,
   submitLabel,
   onSubmit,
@@ -35,6 +40,11 @@ export function TaskForm({
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Grup yang dipilih bisa saja dihapus saat form masih terbuka.
+  const groupId = groups.some((group) => group.id === values.groupId)
+    ? values.groupId
+    : null;
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setIsSaving(true);
@@ -43,8 +53,10 @@ export function TaskForm({
       await onSubmit({
         title: values.title.trim(),
         description: values.description.trim(),
+        groupId,
       });
-      setValues(initialValues);
+      // Pilihan grup dipertahankan agar mudah menambah beberapa tugas sekaligus.
+      setValues({ ...initialValues, groupId });
       setShowDescription(Boolean(onCancel));
       titleRef.current?.focus();
     } catch {
@@ -81,6 +93,27 @@ export function TaskForm({
           {!onCancel && submitButton}
         </div>
       </div>
+      {groups.length > 0 && (
+        <div className="flex items-center gap-3">
+          <label htmlFor={`${id}-group`} className="text-sm font-semibold">
+            Grup
+          </label>
+          <Select
+            id={`${id}-group`}
+            value={groupId ?? ""}
+            onChange={(event) =>
+              setValues({ ...values, groupId: event.target.value || null })
+            }
+          >
+            <option value="">Tanpa grup</option>
+            {groups.map((group) => (
+              <option key={group.id} value={group.id}>
+                {group.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+      )}
       {showDescription ? (
         <div className="flex flex-col gap-2">
           <label

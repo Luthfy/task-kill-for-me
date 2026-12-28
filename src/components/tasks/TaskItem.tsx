@@ -6,9 +6,15 @@ import { EditIcon, TrashIcon } from "@/components/ui/icons";
 import { formatDateTime } from "@/core/period";
 import { taskRepository } from "@/core/repositories";
 import type { Task } from "@/types/task";
+import type { TaskGroup } from "@/types/taskGroup";
 import { TaskForm } from "./TaskForm";
 
-export function TaskItem({ task }: { task: Task }) {
+interface TaskItemProps {
+  task: Task;
+  groups: TaskGroup[];
+}
+
+export function TaskItem({ task, groups }: TaskItemProps) {
   const [mode, setMode] = useState<"view" | "edit" | "confirmDelete">("view");
   const [error, setError] = useState<string | null>(null);
 
@@ -26,9 +32,11 @@ export function TaskItem({ task }: { task: Task }) {
       <li className="p-4 sm:px-5">
         <TaskForm
           titleLabel="Edit tugas"
+          groups={groups}
           initialValues={{
             title: task.title,
             description: task.description ?? "",
+            groupId: task.groupId,
           }}
           submitLabel="Simpan"
           onSubmit={async (values) => {

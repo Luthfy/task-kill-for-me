@@ -6,29 +6,51 @@ import { LockIcon } from "@/components/ui/icons";
 import { Input } from "@/components/ui/Input";
 import { Wordmark } from "@/components/Wordmark";
 import { isPasswordConfigured, verifyPassword } from "@/core/auth/password";
+import { changeVaultPassword, openVault } from "@/core/crypto/vault";
 import { useAuthLockStore } from "@/store/useAuthLockStore";
 
 export function LockScreen() {
   const unlock = useAuthLockStore((state) => state.unlock);
   const inputRef = useRef<HTMLInputElement>(null);
   const [password, setPassword] = useState("");
+  // Terisi jika password baru benar, tetapi data masih memakai password lama.
+  const [newPassword, setNewPassword] = useState<string | null>(null);
+  const [isChecking, setIsChecking] = useState(false);
   const [error, setError] = useState<string | null>(
     isPasswordConfigured
       ? null
       : "Password belum dikonfigurasi. Isi NEXT_PUBLIC_APP_LOCK_PASSWORD_HASH, lalu build ulang.",
   );
 
+  /** Mengembalikan pesan error, atau `null` jika tidak ada yang salah. */
+  async function submitPassword(): Promise<string | null> {
+    if (newPassword !== null) {
+      if (!(await changeVaultPassword(password, newPassword))) {
+        return "Password lama salah. Coba lagi.";
+      }
+      unlock();
+      return null;
+    }
+    if (!(await verifyPassword(password))) return "Password salah. Coba lagi.";
+    if (await openVault(password)) unlock();
+    else setNewPassword(password);
+    return null;
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (isChecking) return;
+    setIsChecking(true);
     try {
-      if (await verifyPassword(password)) {
-        unlock();
-        return;
-      }
-      setError("Password salah. Coba lagi.");
+      setError(await submitPassword());
     } catch {
-      setError("Password tidak bisa diperiksa. Buka aplikasi lewat HTTPS.");
+      setError(
+        window.isSecureContext
+          ? "Data tugas tidak bisa dibuka. Muat ulang halaman, lalu coba lagi."
+          : "Password tidak bisa diperiksa. Buka aplikasi lewat HTTPS.",
+      );
     }
+    setIsChecking(false);
     setPassword("");
     inputRef.current?.focus();
   }
@@ -40,11 +62,13 @@ export function LockScreen() {
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <p className="flex items-center gap-2 text-on-brand-muted">
             <LockIcon />
-            Terkunci. Masukkan password untuk melihat tugas.
+            {newPassword === null
+              ? "Terkunci. Masukkan password untuk melihat tugas."
+              : "Password aplikasi sudah diganti. Masukkan password lama sekali ini untuk membuka tugas yang tersimpan."}
           </p>
           <div className="flex flex-col gap-2">
             <label htmlFor="password" className="text-sm font-semibold">
-              Password
+              {newPassword === null ? "Password" : "Password lama"}
             </label>
             {/* Tanpa atribut `name`: jika form terkirim sebelum JavaScript siap,
                 password tidak ikut masuk ke URL. */}
@@ -71,9 +95,9 @@ export function LockScreen() {
           <Button
             type="submit"
             variant="onBrandSolid"
-            disabled={!isPasswordConfigured || !password}
+            disabled={!isPasswordConfigured || !password || isChecking}
           >
-            Buka kunci
+            {isChecking ? "Membuka…" : "Buka kunci"}
           </Button>
         </form>
       </div>
