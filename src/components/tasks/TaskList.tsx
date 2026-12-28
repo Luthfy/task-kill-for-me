@@ -1,6 +1,5 @@
 "use client";
 
-import { useTasks } from "@/hooks/useTasks";
 import { useUIStore, type TaskFilter } from "@/store/useUIStore";
 import type { Task } from "@/types/task";
 import { TaskItem } from "./TaskItem";
@@ -12,9 +11,9 @@ const MATCHES: Record<TaskFilter, (task: Task) => boolean> = {
 };
 
 const EMPTY_MESSAGES: Record<TaskFilter, string> = {
-  all: "Belum ada tugas. Tambahkan tugas pertama di atas.",
+  all: "Tulis tugas pertama di kolom atas, lalu tekan Enter.",
   active: "Tidak ada tugas aktif.",
-  completed: "Belum ada tugas yang selesai.",
+  completed: "Belum ada yang selesai. Centang tugas untuk mencoretnya.",
 };
 
 /** Cocok jika setiap kata pencarian ada di judul atau deskripsi. */
@@ -26,18 +25,15 @@ function matchesSearch(task: Task, search: string): boolean {
     .every((word) => text.includes(word));
 }
 
-export function TaskList({ search }: { search: string }) {
-  const tasks = useTasks();
+export function TaskList({ tasks, search }: { tasks: Task[]; search: string }) {
   const filter = useUIStore((state) => state.filter);
-
-  if (!tasks) return null; // IndexedDB masih dimuat
-
   const visible = tasks.filter(
     (task) => MATCHES[filter](task) && matchesSearch(task, search),
   );
+
   if (visible.length === 0) {
     return (
-      <p className="py-4 text-neutral-600 dark:text-neutral-400">
+      <p className="rounded-xl border border-dashed border-field px-5 py-10 text-center text-muted">
         {search.trim()
           ? "Tidak ada tugas yang cocok dengan pencarian."
           : EMPTY_MESSAGES[filter]}
@@ -46,7 +42,7 @@ export function TaskList({ search }: { search: string }) {
   }
 
   return (
-    <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
+    <ul className="divide-y divide-line rounded-xl bg-surface">
       {visible.map((task) => (
         <TaskItem key={task.id} task={task} />
       ))}

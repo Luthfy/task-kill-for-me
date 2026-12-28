@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { EditIcon, TrashIcon } from "@/components/ui/icons";
 import { taskRepository } from "@/core/repositories";
 import type { Task } from "@/types/task";
 import { TaskForm } from "./TaskForm";
@@ -21,8 +22,9 @@ export function TaskItem({ task }: { task: Task }) {
 
   if (mode === "edit") {
     return (
-      <li className="py-4">
+      <li className="p-4 sm:px-5">
         <TaskForm
+          titleLabel="Edit tugas"
           initialValues={{
             title: task.title,
             description: task.description ?? "",
@@ -39,68 +41,68 @@ export function TaskItem({ task }: { task: Task }) {
   }
 
   return (
-    <li className="flex flex-col gap-2 py-4">
-      <div className="flex items-start gap-3">
-        <input
-          type="checkbox"
-          id={`task-${task.id}`}
-          className="mt-1 size-4 shrink-0 accent-teal-700"
-          checked={task.isCompleted}
-          onChange={(event) => {
-            const isCompleted = event.target.checked;
-            void run(() => taskRepository.update(task.id, { isCompleted }));
-          }}
-        />
-        <div className="min-w-0 flex-1">
-          <label
-            htmlFor={`task-${task.id}`}
-            className={`wrap-anywhere ${task.isCompleted ? "text-neutral-500 line-through dark:text-neutral-400" : ""}`}
-          >
-            {task.title}
-          </label>
-          {task.description && (
-            <p className="text-sm wrap-anywhere whitespace-pre-wrap text-neutral-600 dark:text-neutral-400">
-              {task.description}
-            </p>
-          )}
-        </div>
+    <li className="flex flex-col gap-2 py-2 pr-2 pl-4 sm:pr-3 sm:pl-5">
+      <div className="flex items-start gap-1">
+        <label className="flex min-w-0 flex-1 cursor-pointer gap-3 py-2.5">
+          <input
+            type="checkbox"
+            className="size-6 shrink-0 cursor-pointer accent-action"
+            checked={task.isCompleted}
+            onChange={(event) => {
+              const isCompleted = event.target.checked;
+              void run(() => taskRepository.update(task.id, { isCompleted }));
+            }}
+          />
+          <span className="min-w-0">
+            <span
+              data-struck={task.isCompleted}
+              className={`strike-line font-medium wrap-anywhere ${task.isCompleted ? "text-muted" : ""}`}
+            >
+              {task.title}
+            </span>
+            {task.description && (
+              <span className="mt-0.5 block text-sm wrap-anywhere whitespace-pre-wrap text-muted">
+                {task.description}
+              </span>
+            )}
+          </span>
+        </label>
         {mode === "view" && (
-          <div className="flex shrink-0 gap-2">
+          <div className="flex shrink-0">
             <Button
-              variant="secondary"
+              variant="quiet"
               aria-label={`Edit ${task.title}`}
+              title="Edit"
               onClick={() => setMode("edit")}
             >
-              Edit
+              <EditIcon />
             </Button>
             <Button
-              variant="secondary"
+              variant="quiet"
               aria-label={`Hapus ${task.title}`}
+              title="Hapus"
               onClick={() => setMode("confirmDelete")}
             >
-              Hapus
+              <TrashIcon />
             </Button>
           </div>
         )}
       </div>
       {mode === "confirmDelete" && (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <p className="text-sm">Hapus tugas ini?</p>
+        <div className="flex flex-wrap items-center gap-2 pb-2">
+          <p className="mr-auto text-sm font-semibold">Hapus tugas ini?</p>
+          <Button variant="secondary" autoFocus onClick={() => setMode("view")}>
+            Batal
+          </Button>
           <Button
             variant="danger"
             onClick={() => run(() => taskRepository.remove(task.id))}
           >
             Ya, hapus
           </Button>
-          <Button variant="secondary" autoFocus onClick={() => setMode("view")}>
-            Batal
-          </Button>
         </div>
       )}
-      <p
-        role="alert"
-        className="text-sm text-red-700 empty:hidden dark:text-red-400"
-      >
+      <p role="alert" className="text-sm text-danger empty:hidden">
         {error}
       </p>
     </li>

@@ -14,8 +14,8 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "id",
     start_url: "/",
     display: "standalone",
-    background_color: "#ffffff",
-    theme_color: "#0f766e",
+    background_color: "#0b3b36",
+    theme_color: "#0b3b36",
     icons: [
       ...icons,
       ...icons.map((icon) => ({ ...icon, purpose: "maskable" as const })),

@@ -1,10 +1,12 @@
 import type { ComponentProps } from "react";
 
 const variants = {
-  primary: "bg-teal-700 text-white hover:bg-teal-800",
-  danger: "bg-red-700 text-white hover:bg-red-800",
-  secondary:
-    "border border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800",
+  primary: "bg-action px-5 text-on-action hover:opacity-90",
+  secondary: "border border-field px-4 hover:bg-canvas",
+  danger: "bg-danger px-4 text-surface hover:opacity-90",
+  quiet: "px-3 text-muted hover:bg-canvas hover:text-ink",
+  onBrand: "border border-on-brand-muted px-4 hover:bg-on-brand/10",
+  onBrandSolid: "bg-on-brand px-5 text-brand hover:opacity-90",
 };
 
 interface ButtonProps extends ComponentProps<"button"> {
@@ -20,7 +22,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`rounded-md px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
+      className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
       {...props}
     />
   );

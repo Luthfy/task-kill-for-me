@@ -1,10 +1,10 @@
 import type { ComponentProps } from "react";
 
+export const fieldStyles =
+  "w-full rounded-lg border border-field bg-surface px-3 text-base text-ink placeholder:text-muted aria-invalid:border-strike";
+
 export function Input({ className = "", ...props }: ComponentProps<"input">) {
   return (
-    <input
-      className={`w-full rounded-md border border-neutral-400 bg-transparent px-3 py-2 focus-visible:outline-2 focus-visible:outline-teal-600 aria-invalid:border-red-600 dark:border-neutral-600 ${className}`}
-      {...props}
-    />
+    <input className={`${fieldStyles} min-h-11 ${className}`} {...props} />
   );
 }
