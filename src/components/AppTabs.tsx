@@ -5,6 +5,7 @@ import { useUIStore, type AppView } from "@/store/useUIStore";
 const TABS: { value: AppView; label: string }[] = [
   { value: "tasks", label: "Tugas" },
   { value: "resume", label: "Resume" },
+  { value: "backup", label: "Cadangan" },
 ];
 
 export function AppTabs() {

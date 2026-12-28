@@ -21,7 +21,11 @@ export class EncryptedStore<T extends Entity> {
     const records = await this.table
       .filter((record) => record.deletedAt === null)
       .toArray();
-    return Promise.all(records.map((record) => this.decrypt(key, record)));
+    const entities = Promise.all(
+      records.map((record) => this.decrypt(key, record)),
+    );
+    // Di dalam transaksi, `waitFor` menjaganya tetap terbuka selama dekripsi.
+    return Dexie.currentTransaction ? Dexie.waitFor(entities) : entities;
   }
 
   /** Mengisi id dan metadata sync. */
@@ -71,6 +75,41 @@ export class EncryptedStore<T extends Entity> {
   /** Soft delete: record tetap tersimpan (terenkripsi) untuk sync. */
   async remove(id: string): Promise<void> {
     await this.update(id, (_, now) => ({ deletedAt: now }) as Partial<T>);
+  }
+
+  /**
+   * Menggabungkan record dari luar: yang belum ada ditambahkan, yang sudah ada
+   * diganti hanya jika versi luar lebih baru, dan yang sudah dihapus dipulihkan.
+   * Mengembalikan jumlah record yang ditulis.
+   */
+  async merge(entities: T[]): Promise<number> {
+    const key = requireDataKey();
+    return this.table.db.transaction("rw", this.table, async () => {
+      const existing = await this.table.bulkGet(entities.map(({ id }) => id));
+      const now = Date.now();
+      const changed = entities.flatMap((entity, index): T[] => {
+        const current = existing[index];
+        const isDeleted = current !== undefined && current.deletedAt !== null;
+        if (current && !isDeleted && current.updatedAt >= entity.updatedAt) {
+          return [];
+        }
+        return [
+          {
+            ...entity,
+            // Pemulihan harus lebih baru daripada penghapusannya.
+            updatedAt: isDeleted ? now : entity.updatedAt,
+            syncStatus: "pending",
+          },
+        ];
+      });
+      const records = await Dexie.waitFor(
+        Promise.all(
+          changed.map((entity) => encryptEntity(key, this.table.name, entity)),
+        ),
+      );
+      await this.table.bulkPut(records);
+      return records.length;
+    });
   }
 
   private async decrypt(key: CryptoKey, record: EncryptedRecord): Promise<T> {

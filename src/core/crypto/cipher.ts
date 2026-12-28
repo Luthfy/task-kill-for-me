@@ -3,6 +3,8 @@ export interface EncryptedPayload {
   ciphertext: ArrayBuffer;
 }
 
+export const PBKDF2_ITERATIONS = 600_000;
+
 export const randomBytes = (length: number) =>
   crypto.getRandomValues(new Uint8Array(length));
 
@@ -38,6 +40,10 @@ export function decryptBytes(
     ciphertext,
   );
 }
+
+/** Kunci salah atau data berubah, bukan kegagalan lain. */
+export const isDecryptError = (error: unknown) =>
+  error instanceof DOMException && error.name === "OperationError";
 
 export const encryptJson = (key: CryptoKey, value: unknown, context: string) =>
   encryptBytes(key, encodeText(JSON.stringify(value)), context);

@@ -1,6 +1,13 @@
 import { db, type VaultRecord } from "@/core/db";
 import { encryptLegacyTasks } from "@/core/db/encryptLegacyTasks";
-import { decryptBytes, deriveKey, encryptBytes, randomBytes } from "./cipher";
+import {
+  decryptBytes,
+  deriveKey,
+  encryptBytes,
+  isDecryptError,
+  PBKDF2_ITERATIONS,
+  randomBytes,
+} from "./cipher";
 
 /**
  * Data dienkripsi dengan kunci acak. Kunci itu disimpan dalam keadaan
@@ -9,7 +16,6 @@ import { decryptBytes, deriveKey, encryptBytes, randomBytes } from "./cipher";
  */
 const VAULT_ID = "main";
 const VAULT_CONTEXT = "vault";
-const PBKDF2_ITERATIONS = 600_000;
 
 // Hanya di memori: hilang saat aplikasi terkunci atau halaman dimuat ulang.
 let dataKey: CryptoKey | null = null;
@@ -78,9 +84,7 @@ async function unwrapKey(
   try {
     return await decryptBytes(passwordKey, vault.wrappedKey, VAULT_CONTEXT);
   } catch (error) {
-    if (error instanceof DOMException && error.name === "OperationError") {
-      return null;
-    }
+    if (isDecryptError(error)) return null;
     throw error;
   }
 }

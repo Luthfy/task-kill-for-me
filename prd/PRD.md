@@ -43,6 +43,7 @@ Membangun aplikasi tasklist pribadi yang cepat, privat, dan dapat digunakan sepe
 | **F-09** | Tab Resume | Pengguna dapat memilih hari, bulan, atau tahun untuk melihat jumlah tugas dibuat dan selesai, serta daftar tugas selesai per tanggal. Periode masa depan tidak bisa dipilih, dan tugas yang dihapus tidak dihitung. |
 | **F-10** | Grup Task | Pengguna dapat membuat, mengganti nama, dan menghapus grup, serta memilih satu grup (opsional) saat menambah atau mengedit tugas. Daftar tugas ditampilkan per grup, dengan "Tanpa grup" paling bawah. Nama grup tidak boleh ganda. Menghapus grup tidak menghapus tugasnya. |
 | **F-11** | Enkripsi Data Lokal | Isi tugas dan grup dienkripsi dengan AES-256-GCM sebelum ditulis ke IndexedDB. Kuncinya dilindungi password (PBKDF2) dan hanya ada di memori selama aplikasi terbuka. Tugas dari versi lama dienkripsi otomatis saat unlock pertama. |
+| **F-12** | Ekspor & Impor | Pengguna dapat mengunduh semua tugas dan grup aktif sebagai satu file terenkripsi, lalu mengimpornya di browser atau perangkat lain dari tab Cadangan. Kuncinya diturunkan dari `NEXT_PUBLIC_APP_LOCK_PASSWORD_HASH`. Impor menggabungkan data dan tidak pernah menghapus. |
 
 ### 3.2 Di Luar Ruang Lingkup v1.0 (Out of Scope / Roadmap v2.0)
 
@@ -57,16 +58,19 @@ Membangun aplikasi tasklist pribadi yang cepat, privat, dan dapat digunakan sepe
 
 1. Sistem memeriksa status `isLocked` (default: `true`).
 2. Layar menampilkan Lock Screen (komponen daftar task tidak di-render di DOM demi privasi).
-3. Pengguna memasukkan password → Hash dicocokkan → Jika valid, buka layar utama Task Kill For Me.
+3. Pengguna memasukkan password → Hash dicocokkan → Jika valid, kunci data dibuka dan layar utama Task Kill For Me ditampilkan.
+4. Pada unlock pertama setelah versi enkripsi, tugas lama yang belum terenkripsi dienkripsi otomatis.
+5. Jika password aplikasi sudah diganti, sistem meminta password lama satu kali sebelum membuka data.
 
 ### 4.2 Aktivitas Normal
 
-1. Pengguna menambah/mengedit/menghapus tugas → Tersimpan instan ke IndexedDB melalui `LocalTaskRepository` dengan `syncStatus: 'pending'`.
-2. Timer idle terus di-reset selama ada interaksi (`mousemove`, `keydown`, `touchstart`).
+1. Pengguna menambah/mengedit/menghapus tugas → Dienkripsi, lalu tersimpan instan ke IndexedDB melalui `LocalTaskRepository` dengan `syncStatus: 'pending'`.
+2. Pengguna membuat grup dan memilihnya di form tugas → Daftar tugas tampil per grup.
+3. Timer idle terus di-reset selama ada interaksi (`mousemove`, `keydown`, `touchstart`).
 
 ### 4.3 Auto-Lock
 
-Jika tab disembunyikan (`visibilitychange`) > 5 menit atau tidak ada aktivitas > 5 menit → Status berubah ke `isLocked = true` → UI langsung dikosongkan dan kembali ke Lock Screen.
+Jika tab disembunyikan (`visibilitychange`) > 5 menit atau tidak ada aktivitas > 5 menit → Status berubah ke `isLocked = true` → Kunci data dihapus dari memori → UI langsung dikosongkan dan kembali ke Lock Screen.
 
 ## 5. Persyaratan Non-Fungsional (NFR)
 
@@ -121,7 +125,7 @@ Terakhir diperbarui: 29 Desember 2026. URL produksi: <https://task-kill-for-me.v
 
 ### 8.1 Status
 
-F-01 sampai F-07 sudah dibuat dan online, termasuk redesain tampilan. F-08 sampai F-11 sudah dibuat dan lolos uji di build lokal. Kriteria di bagian 7 baru dicentang setelah diuji manual di URL produksi.
+F-01 sampai F-11 sudah dibuat dan online. F-12 sudah dibuat dan lolos uji di build lokal, tetapi belum dirilis. Grup (F-10) dan enkripsi (F-11) dirilis pada 29 Desember 2026 (commit `7c8d612`). Kriteria di bagian 7 baru dicentang setelah diuji manual di URL produksi.
 
 ### 8.2 Keputusan
 
@@ -138,13 +142,16 @@ F-01 sampai F-07 sudah dibuat dan online, termasuk redesain tampilan. F-08 sampa
 | Kunci enkripsi | Data memakai kunci acak, dan kunci itu dienkripsi dengan password | Ganti password tidak perlu mengenkripsi ulang semua data |
 | Ganti password | Setelah password di Vercel diganti, aplikasi meminta password lama satu kali di setiap browser yang menyimpan tugas | Data lama hanya bisa dibuka dengan password lama |
 | Hapus grup | `groupId` pada tugas tidak diubah; grup yang sudah dihapus dianggap tanpa grup | Tetap benar jika nanti perangkat lain menambah tugas ke grup yang sudah dihapus |
+| Impor cadangan | Versi dengan `updatedAt` terbaru dipakai, tugas yang sudah dihapus dipulihkan, dan grup dengan nama sama dilebur | Mengimpor cadangan lama tidak menimpa perubahan baru, dan tugas yang terhapus bisa dikembalikan |
 
 ### 8.3 Batasan yang Diketahui
 
 - Kekuatan enkripsi bergantung pada password. Hash SHA-256 password terlihat di kode situs dan bisa ditebak secara offline dengan cepat, jadi gunakan password panjang dan acak yang tidak dipakai di tempat lain.
 - Password yang lupa tidak bisa dipulihkan, dan tugas yang terenkripsi dengannya ikut hilang.
 - Jumlah record, waktu perubahan terakhir, dan waktu penghapusan tetap terbaca di IndexedDB. Sisa data versi lama yang belum terenkripsi bisa bertahan di disk sampai browser membersihkannya.
-- Tugas hanya ada di browser tempat tugas dibuat. Menghapus data situs menghapus semua tugas, dan belum ada fitur cadangan atau ekspor.
+- Tugas hanya ada di browser tempat tugas dibuat. Menghapus data situs menghapus semua tugas, kecuali yang sudah diekspor. Cadangan harus dibuat manual.
+- Kunci file cadangan ada di bundle client. Siapa pun yang punya file dan bisa membuka situs dapat mendekripsinya tanpa password, jadi file harus disimpan di tempat pribadi.
+- Cadangan hanya bisa dibuka oleh build dengan hash password yang sama. Setelah ganti password, buat cadangan baru.
 - Teks yang belum disimpan hilang saat aplikasi terkunci. Form edit juga tertutup jika tugasnya tidak lagi cocok dengan filter atau pencarian.
 - Setelah deploy baru, kunjungan pertama masih menampilkan versi lama sampai halaman dimuat ulang. Ini juga berlaku saat mengganti password, yang membutuhkan Redeploy di Vercel.
 
@@ -158,12 +165,15 @@ F-01 sampai F-07 sudah dibuat dan online, termasuk redesain tampilan. F-08 sampa
 | Auto-lock 5 menit | Build lokal, jam dipercepat 100 kali | Lolos |
 | Catatan waktu, Resume per hari/bulan/tahun, dan data dari versi lama | Build lokal, Chrome & Firefox | Lolos |
 | Grup tugas, enkripsi, migrasi tugas lama, dan ganti password | Build lokal, browser bawaan Claude (Chromium) | Lolos |
+| Ekspor, impor, pemulihan, grup bernama sama, dan file rusak | Build lokal, browser bawaan Claude (Chromium) | Lolos |
 | Syarat install Chrome | Produksi, sebelum redesain | Terpenuhi |
 | Lighthouse Performance, layar kunci | Produksi sebelum redesain; build lokal setelah redesain | 100 (mobile & desktop) |
 
 ### 8.5 Belum Diuji
 
-- [ ] Unlock dengan password asli di URL produksi.
+- [ ] Unlock dengan password asli di URL produksi, termasuk enkripsi tugas lama.
+- [ ] Grup dan enkripsi di Firefox, serta saat offline.
+- [ ] Ekspor dan impor di Firefox dan Android, serta di URL produksi.
 - [ ] Install di Chrome Desktop dan Android.
 - [ ] Offline di URL produksi, termasuk tambah dan edit tugas.
 - [ ] Auto-lock dengan menunggu 5 menit sungguhan.

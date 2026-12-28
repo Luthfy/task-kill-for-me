@@ -2,7 +2,7 @@ import { create } from "zustand";
 
 export type TaskFilter = "all" | "active" | "completed";
 
-export type AppView = "tasks" | "resume";
+export type AppView = "tasks" | "resume" | "backup";
 
 interface UIState {
   view: AppView;
